@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>開心數學：分貼紙 (互動測驗版)</title>
+    <style>
+        /* 基礎設定 */
+        :root {
+            --primary-color: #4CAF50; /* 綠色主調 */
+            --secondary-color: #FF9800; /* 橙色強調 */
+            --bg-color: #E8F5E9;
+            --wrong-color: #f44336;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+        }
+
+        .container {
+            background: white;
+            width: 95%;
+            max-width: 600px;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            padding: 25px;
+            text-align: center;
+            border: 4px solid white;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        h1 {
+            color: #2E7D32;
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        /* 文字說明區 */
+        .instruction-box {
+            background-color: #FFF3E0;
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 5px solid var(--secondary-color);
+            color: #333;
+            font-size: 1.1rem;
+            min-height: 3.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+        }
+
+        /* 動畫展示區 */
+        .stage {
+            background-color: #F1F8E9;
+            border: 2px dashed #AED581;
+            border-radius: 15px;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: center;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        /* 選擇題按鈕區 */
+        .choices-container {
+            display: none; /* 預設隱藏 */
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .choice-btn {
+            background-color: white;
+            border: 3px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 10px 25px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            min-width: 80px;
+        }
+
+        .choice-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .choice-btn.correct {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            transform: scale(1.1);
+        }
+
+        .choice-btn.wrong {
+            background-color: var(--wrong-color);
+            border-color: var(--wrong-color);
+            color: white;
+            animation: shake 0.4s;
+        }
+
+        /* 物件樣式：貼紙包 */
+        .pack {
+            width: 60px;
+            height: 80px;
+            background: linear-gradient(to bottom, #FFCC80, #FFB74D);
+            border: 2px solid #F57C00;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8rem;
+            color: #BF360C;
+            font-weight: bold;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* 物件樣式：單張貼紙 */
+        .sticker {
+            font-size: 32px;
+            line-height: 1;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+
+        /* 物件樣式：分組圈圈 */
+        .group-circle {
+            border: 3px dashed #29B6F6;
+            background-color: rgba(41, 182, 246, 0.1);
+            border-radius: 50%;
+            width: 110px;
+            height: 110px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            padding: 5px;
+            margin: 5px;
+            transition: transform 0.3s;
+        }
+
+        .group-circle.active {
+            transform: scale(1.05);
+            background-color: rgba(41, 182, 246, 0.2);
+            border-style: solid;
+        }
+
+        /* 算式顯示板 */
+        .math-board {
+            background: #455A64;
+            color: #FFF;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-family: Consolas, monospace;
+            font-size: 1.4rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        /* 主要行動按鈕 */
+        .main-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 0;
+            width: 100%;
+            font-size: 1.2rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            font-weight: bold;
+        }
+
+        .main-btn:active {
+            transform: scale(0.98);
+        }
+
+        .main-btn:disabled {
+            background-color: #BDBDBD;
+            cursor: not-allowed;
+            transform: none;
+            display: none; /* 隱藏停用的按鈕，讓選擇題更明顯 */
+        }
+
+        /* 動畫關鍵影格 */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🐻 貼紙分分看</h1>
+    
+    <div class="instruction-box" id="msgBox">
+        李老師買了貼紙，我們來幫忙算一算！
+    </div>
+
+    <div class="stage" id="stage">
+        <div style="font-size: 80px; opacity: 0.5;">🏫</div>
+    </div>
+
+    <div class="math-board" id="mathText">準備開始</div>
+
+    <!-- 新增：選擇題按鈕區域 -->
+    <div id="choiceArea" class="choices-container"></div>
+
+    <button id="actionBtn" class="main-btn" onclick="nextStep()">開始解題 ▶️</button>
+</div>
+
+<script>
+    // 獲取 DOM 元素
+    const msgBox = document.getElementById('msgBox');
+    const stage = document.getElementById('stage');
+    const mathText = document.getElementById('mathText');
+    const btn = document.getElementById('actionBtn');
+    const choiceArea = document.getElementById('choiceArea');
+
+    // 遊戲狀態
+    let step = 0;
+    const STICKER = '🐻'; 
+
+    function nextStep() {
+        step++;
+        render();
+    }
+
+    function render() {
+        // 預設隱藏選擇區，顯示主按鈕
+        choiceArea.style.display = 'none';
+        btn.style.display = 'block';
+        btn.disabled = true;
+
+        switch(step) {
+            case 1:
+                // 情境：展示8包貼紙
+                msgBox.innerHTML = "每包有 <b>2</b> 張貼紙，老師買了 <b>8</b> 包。";
+                mathText.innerText = "2 × 8 = ?";
+                stage.innerHTML = ''; 
+                
+                for(let i=0; i<8; i++) {
+                    let pack = document.createElement('div');
+                    pack.className = 'pack';
+                    pack.innerText = '2張';
+                    stage.appendChild(pack);
+                }
+                
+                btn.innerText = "考考你！共有幾張？";
+                btn.disabled = false;
+                break;
+
+            case 2:
+                // 互動：提問總數
+                msgBox.innerHTML = "請選擇正確的貼紙總數：";
+                // 隱藏主按鈕，顯示選項
+                btn.style.display = 'none';
+                showChoices([10, 16, 18], 16, () => {
+                    // 答對後的動作
+                    msgBox.innerHTML = "答對了！2 乘以 8 等於 16！";
+                    msgBox.style.backgroundColor = "#C8E6C9"; // 綠色背景提示正確
+                    setTimeout(() => {
+                        msgBox.style.backgroundColor = "#FFF3E0"; // 還原
+                        nextStep(); // 自動進入下一步
+                    }, 1000);
+                });
+                break;
+
+            case 3:
+                // 情境：拆開變成16張
+                msgBox.innerHTML = "把包裝全部拆開驗證一下... 真的有 <b>16</b> 張！";
+                mathText.innerText = "2 × 8 = 16";
+                stage.innerHTML = '';
+                
+                for(let i=0; i<16; i++) {
+                    let s = document.createElement('div');
+                    s.className = 'sticker';
+                    s.innerText = STICKER;
+                    s.style.transform = `rotate(${Math.random()*20 - 10}deg)`;
+                    stage.appendChild(s);
+                }
+
+                btn.innerText = "下一步：準備分組";
+                btn.disabled = false;
+                break;
+
+            case 4:
+                // 情境：準備除法
+                msgBox.innerHTML = "題目問：每 <b>4</b> 張分成一份。";
+                mathText.innerText = "16 ÷ 4 = ?";
+                
+                btn.innerText = "考考你！可以分幾份？";
+                btn.disabled = false;
+                break;
+
+            case 5:
+                // 互動：提問分組數
+                msgBox.innerHTML = "如果有 16 張，每 4 張一份，可以分幾份？";
+                btn.style.display = 'none';
+                showChoices([3, 4, 5], 4, () => {
+                    msgBox.innerHTML = "太棒了！答案就是 4 份！";
+                    msgBox.style.backgroundColor = "#C8E6C9";
+                    setTimeout(() => {
+                        msgBox.style.backgroundColor = "#FFF3E0";
+                        nextStep();
+                    }, 1000);
+                });
+                break;
+
+            case 6:
+                // 情境：執行分組動畫
+                msgBox.innerHTML = "我們來實際圈圈看...";
+                stage.innerHTML = ''; 
+                
+                let groups = 0;
+                let maxGroups = 4;
+                
+                let interval = setInterval(() => {
+                    groups++;
+                    
+                    let circle = document.createElement('div');
+                    circle.className = 'group-circle';
+                    
+                    for(let k=0; k<4; k++) {
+                        let s = document.createElement('span');
+                        s.style.fontSize = '24px';
+                        s.innerText = STICKER;
+                        circle.appendChild(s);
+                    }
+                    
+                    stage.appendChild(circle);
+                    
+                    if(groups >= maxGroups) {
+                        clearInterval(interval);
+                        setTimeout(() => {
+                            msgBox.innerHTML = "分好了！確實是 4 個圈圈！";
+                            mathText.innerText = "16 ÷ 4 = 4";
+                            btn.innerText = "看最終結果 🏆";
+                            btn.style.display = 'block'; // 確保按鈕顯示
+                            btn.disabled = false;
+                            
+                            document.querySelectorAll('.group-circle').forEach(c => c.classList.add('active'));
+                        }, 500);
+                    }
+                }, 600); 
+                
+                btn.innerText = "分組中...";
+                btn.disabled = true; 
+                break;
+
+            case 7:
+                // 結果頁
+                msgBox.innerHTML = "🎉 恭喜完成！你是數學小天才！";
+                mathText.innerText = "2 × 8 ÷ 4 = 4";
+                
+                let win = document.createElement('div');
+                win.style.position = 'absolute';
+                win.style.fontSize = '100px';
+                win.innerText = '💯';
+                win.style.opacity = '0.8';
+                win.style.top = '50%';
+                win.style.left = '50%';
+                win.style.transform = 'translate(-50%, -50%)';
+                stage.appendChild(win);
+                
+                btn.innerText = "再玩一次 🔄";
+                btn.disabled = false;
+                break;
+
+            default:
+                // 重置
+                step = 0;
+                msgBox.innerHTML = "李老師買了貼紙，我們來幫忙算一算！";
+                msgBox.style.backgroundColor = "#FFF3E0";
+                stage.innerHTML = '<div style="font-size: 80px; opacity: 0.5;">🏫</div>';
+                mathText.innerText = "準備開始";
+                btn.innerText = "開始解題 ▶️";
+                btn.disabled = false;
+                choiceArea.innerHTML = '';
+                break;
+        }
+    }
+
+    // 顯示選擇題按鈕的輔助函式
+    function showChoices(options, correctAnswer, onCorrect) {
+        choiceArea.innerHTML = '';
+        choiceArea.style.display = 'flex';
+        
+        options.forEach(opt => {
+            let choiceBtn = document.createElement('button');
+            choiceBtn.className = 'choice-btn';
+            choiceBtn.innerText = opt;
+            choiceBtn.onclick = function() {
+                if (opt === correctAnswer) {
+                    // 答對
+                    this.classList.add('correct');
+                    // 禁用所有按鈕防止重複點擊
+                    let allBtns = choiceArea.querySelectorAll('.choice-btn');
+                    allBtns.forEach(b => b.disabled = true);
+                    onCorrect();
+                } else {
+                    // 答錯
+                    this.classList.add('wrong');
+                    msgBox.innerHTML = "再試一次！不是 " + opt + " 哦。";
+                    // 0.5秒後移除錯誤樣式
+                    setTimeout(() => {
+                        this.classList.remove('wrong');
+                    }, 500);
+                }
+            };
+            choiceArea.appendChild(choiceBtn);
+        });
+    }
+</script>
+
+</body>
+</html>
